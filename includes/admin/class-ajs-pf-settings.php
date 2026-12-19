@@ -28,6 +28,14 @@ class AJS_PF_Settings extends WC_Settings_Page {
 		add_action( 'woocommerce_admin_field_ajs_pf_filter_list', array( $this, 'render_filter_list' ) );
 		add_filter( 'woocommerce_admin_settings_sanitize_option_ajs_pf_filters', array( $this, 'sanitize_filter_list' ), 10, 3 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows a message after our own redirect.
+		if ( isset( $_GET['tab'], $_GET['ajs_pf_cleared'] ) && $this->id === $_GET['tab'] ) {
+			WC_Admin_Settings::add_message( __( 'Filter cache cleared.', 'ajs-product-filter' ) );
+		}
+
+		// Settings like "hide out of stock" change counts, so start fresh after saving.
+		add_action( 'woocommerce_update_options_' . $this->id, array( 'AJS_PF_Cache', 'flush' ) );
 	}
 
 	/**
@@ -100,6 +108,36 @@ class AJS_PF_Settings extends WC_Settings_Page {
 				'default' => 'yes',
 			),
 			array(
+				'type' => 'sectionend',
+				'id'   => 'ajs_pf_options',
+			),
+			array(
+				'title' => __( 'Cache and data', 'ajs-product-filter' ),
+				'type'  => 'title',
+				'desc'  => __( 'Category and attribute lists, product counts and matching product IDs are kept in transients. They are refreshed automatically when products, stock, sales or categories change.', 'ajs-product-filter' )
+					. ' <a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ajs_pf_clear_cache' ), 'ajs_pf_clear_cache' ) ) . '">' . esc_html__( 'Clear filter cache now', 'ajs-product-filter' ) . '</a>',
+				'id'    => 'ajs_pf_cache_options',
+			),
+			array(
+				'title'   => __( 'Use cache', 'ajs-product-filter' ),
+				'desc'    => __( 'Cache filter data (recommended).', 'ajs-product-filter' ),
+				'id'      => 'ajs_pf_cache_enabled',
+				'type'    => 'checkbox',
+				'default' => 'yes',
+			),
+			array(
+				'title'             => __( 'Keep cached data for (hours)', 'ajs-product-filter' ),
+				'id'                => 'ajs_pf_cache_hours',
+				'type'              => 'number',
+				'default'           => '12',
+				'css'               => 'width:80px;',
+				'custom_attributes' => array(
+					'min'  => 1,
+					'max'  => 168,
+					'step' => 1,
+				),
+			),
+			array(
 				'title'   => __( 'Delete data on uninstall', 'ajs-product-filter' ),
 				'desc'    => __( 'Remove all plugin settings and cached data when the plugin is deleted.', 'ajs-product-filter' ),
 				'id'      => 'ajs_pf_delete_data',
@@ -108,7 +146,7 @@ class AJS_PF_Settings extends WC_Settings_Page {
 			),
 			array(
 				'type' => 'sectionend',
-				'id'   => 'ajs_pf_options',
+				'id'   => 'ajs_pf_cache_options',
 			),
 		);
 	}

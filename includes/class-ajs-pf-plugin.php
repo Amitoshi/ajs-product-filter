@@ -44,6 +44,7 @@ final class AJS_PF_Plugin {
 
 		$this->includes();
 
+		AJS_PF_Cache::init();
 		AJS_PF_Frontend::init();
 		AJS_PF_Shortcode::init();
 		AJS_PF_REST::init();
@@ -64,6 +65,7 @@ final class AJS_PF_Plugin {
 	 * Load class files.
 	 */
 	private function includes() {
+		require_once AJS_PF_DIR . 'includes/class-ajs-pf-cache.php';
 		require_once AJS_PF_DIR . 'includes/class-ajs-pf-filters.php';
 		require_once AJS_PF_DIR . 'includes/class-ajs-pf-query.php';
 		require_once AJS_PF_DIR . 'includes/class-ajs-pf-terms.php';

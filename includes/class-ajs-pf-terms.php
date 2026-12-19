@@ -21,6 +21,32 @@ class AJS_PF_Terms {
 	 * @return array[] Each: term_id, slug, name, count, depth.
 	 */
 	public static function get_list( $taxonomy, $base_cat = '' ) {
+		$list = AJS_PF_Cache::remember(
+			'terms',
+			array( $taxonomy, $base_cat ),
+			static function () use ( $taxonomy, $base_cat ) {
+				return self::build_list( $taxonomy, $base_cat );
+			}
+		);
+
+		/**
+		 * Filters the term list shown for one filter.
+		 *
+		 * @param array  $list     Terms.
+		 * @param string $taxonomy Taxonomy.
+		 * @param string $base_cat Base category slug.
+		 */
+		return apply_filters( 'ajs_pf_term_list', $list, $taxonomy, $base_cat );
+	}
+
+	/**
+	 * Build the term list (uncached).
+	 *
+	 * @param string $taxonomy Taxonomy.
+	 * @param string $base_cat Base category slug.
+	 * @return array[]
+	 */
+	private static function build_list( $taxonomy, $base_cat ) {
 		$args = array(
 			'taxonomy'   => $taxonomy,
 			'hide_empty' => false,
@@ -61,14 +87,7 @@ class AJS_PF_Terms {
 			$list = self::sort_tree( $list, $terms );
 		}
 
-		/**
-		 * Filters the term list shown for one filter.
-		 *
-		 * @param array  $list     Terms.
-		 * @param string $taxonomy Taxonomy.
-		 * @param string $base_cat Base category slug.
-		 */
-		return apply_filters( 'ajs_pf_term_list', $list, $taxonomy, $base_cat );
+		return $list;
 	}
 
 	/**
@@ -133,19 +152,25 @@ class AJS_PF_Terms {
 	 * @return array min, max
 	 */
 	public static function get_price_bounds() {
-		global $wpdb;
+		return AJS_PF_Cache::remember(
+			'price',
+			'bounds',
+			static function () {
+				global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$row = $wpdb->get_row(
-			"SELECT MIN( l.min_price ) AS min_price, MAX( l.max_price ) AS max_price
-			FROM {$wpdb->prefix}wc_product_meta_lookup l
-			INNER JOIN {$wpdb->posts} p ON p.ID = l.product_id
-			WHERE p.post_type = 'product' AND p.post_status = 'publish'"
-		);
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$row = $wpdb->get_row(
+					"SELECT MIN( l.min_price ) AS min_price, MAX( l.max_price ) AS max_price
+					FROM {$wpdb->prefix}wc_product_meta_lookup l
+					INNER JOIN {$wpdb->posts} p ON p.ID = l.product_id
+					WHERE p.post_type = 'product' AND p.post_status = 'publish'"
+				);
 
-		return array(
-			'min' => $row && null !== $row->min_price ? (float) floor( (float) $row->min_price ) : 0.0,
-			'max' => $row && null !== $row->max_price ? (float) ceil( (float) $row->max_price ) : 0.0,
+				return array(
+					'min' => $row && null !== $row->min_price ? (float) floor( (float) $row->min_price ) : 0.0,
+					'max' => $row && null !== $row->max_price ? (float) ceil( (float) $row->max_price ) : 0.0,
+				);
+			}
 		);
 	}
 

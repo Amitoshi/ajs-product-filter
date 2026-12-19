@@ -49,6 +49,37 @@
 		return Math.max( 1, parseInt( page, 10 ) || 1 );
 	}
 
+	/** Set the form fields from URL params (used for the back/forward buttons). */
+	function applyParamsToForm( form, params ) {
+		form.querySelectorAll( 'input, select' ).forEach( function ( field ) {
+			if ( ! field.name || 0 !== field.name.indexOf( PREFIX ) ) {
+				return;
+			}
+			var isGroup = '[]' === field.name.slice( -2 );
+			var value = params.get( isGroup ? field.name.slice( 0, -2 ) : field.name ) || '';
+
+			if ( 'checkbox' === field.type ) {
+				field.checked = isGroup ? value.split( ',' ).indexOf( field.value ) !== -1 : '' !== value && '0' !== value;
+			} else {
+				field.value = value;
+			}
+		} );
+	}
+
+	/** Page URL for a filter state: the page's own URL plus our clean "ajs_" vars. */
+	function buildPageUrl( baseUrl, query ) {
+		var url = new URL( baseUrl || window.location.href, window.location.href );
+		Array.from( url.searchParams.keys() ).forEach( function ( key ) {
+			if ( 0 === key.indexOf( PREFIX ) ) {
+				url.searchParams.delete( key );
+			}
+		} );
+		Object.keys( query || {} ).forEach( function ( key ) {
+			url.searchParams.set( key, query[ key ] );
+		} );
+		return url.toString();
+	}
+
 	function debounce( fn, wait ) {
 		var timer;
 		return function () {
@@ -75,7 +106,13 @@
 		var autoApply = '1' === root.getAttribute( 'data-auto' );
 		var controller = null;
 
-		function load( page ) {
+		/**
+		 * Fetch and show results.
+		 *
+		 * @param {number}  page        Page number.
+		 * @param {boolean} fromHistory True when called for back/forward (do not add a history entry).
+		 */
+		function load( page, fromHistory ) {
 			var params = formState( form );
 			if ( page > 1 ) {
 				params.set( PREFIX + 'page', String( page ) );
@@ -114,6 +151,13 @@
 					results.innerHTML = data.html;
 					results.classList.remove( 'ajs-pf-loading' );
 					results.removeAttribute( 'aria-busy' );
+
+					// Put the filters in the address bar, so the page can be shared or bookmarked
+					// and the back button returns to the previous filters.
+					var pageUrl = buildPageUrl( root.getAttribute( 'data-base-url' ), data.query );
+					if ( ! fromHistory && pageUrl !== window.location.href && window.history.pushState ) {
+						window.history.pushState( { ajsPf: true }, '', pageUrl );
+					}
 
 					// If the top of the results is off screen (e.g. after paging), bring it back.
 					var top = results.getBoundingClientRect().top;
@@ -180,6 +224,19 @@
 			}
 			event.preventDefault();
 			load( pageFromUrl( link.href ) );
+		} );
+
+		// Back/forward: restore the form from the URL and reload the results.
+		if ( window.history.replaceState ) {
+			window.history.replaceState( Object.assign( {}, window.history.state, { ajsPf: true } ), '', window.location.href );
+		}
+		window.addEventListener( 'popstate', function ( event ) {
+			if ( ! event.state || ! event.state.ajsPf ) {
+				return;
+			}
+			var params = new URLSearchParams( window.location.search );
+			applyParamsToForm( form, params );
+			load( Math.max( 1, parseInt( params.get( PREFIX + 'page' ), 10 ) || 1 ), true );
 		} );
 	}
 

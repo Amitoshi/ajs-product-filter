@@ -134,6 +134,30 @@ class AJS_PF_Query {
 	 * @return int[]|null Null when no such filter is set (no restriction).
 	 */
 	public static function get_matching_ids( array $f ) {
+		if ( null === $f['min_price'] && null === $f['max_price'] && ! $f['in_stock'] && ! $f['on_sale'] && '' === $f['sku'] ) {
+			return null;
+		}
+
+		// Only the values that change the result go into the cache key (not page or sort).
+		$key    = array( $f['min_price'], $f['max_price'], $f['in_stock'], $f['on_sale'], strtolower( $f['sku'] ) );
+		$cached = AJS_PF_Cache::remember(
+			'ids',
+			$key,
+			static function () use ( $f ) {
+				return array( 'ids' => self::compute_matching_ids( $f ) );
+			}
+		);
+
+		return $cached['ids'];
+	}
+
+	/**
+	 * Uncached part of get_matching_ids().
+	 *
+	 * @param array $f Filter state.
+	 * @return int[]
+	 */
+	private static function compute_matching_ids( array $f ) {
 		$sets = array();
 
 		if ( null !== $f['min_price'] || null !== $f['max_price'] || $f['in_stock'] ) {
@@ -147,10 +171,6 @@ class AJS_PF_Query {
 
 		if ( '' !== $f['sku'] ) {
 			$sets[] = self::get_sku_ids( $f['sku'] );
-		}
-
-		if ( ! $sets ) {
-			return null;
 		}
 
 		$ids = array_shift( $sets );
@@ -238,11 +258,30 @@ class AJS_PF_Query {
 	 * @return int[] Parent IDs to exclude.
 	 */
 	public static function get_unmatched_variable_ids( array $f ) {
-		global $wpdb;
-
 		if ( ! $f['attrs'] || ( count( $f['attrs'] ) < 2 && ! $f['in_stock'] ) ) {
 			return array();
 		}
+
+		$attrs = $f['attrs'];
+		ksort( $attrs );
+
+		return AJS_PF_Cache::remember(
+			'variations',
+			array( $attrs, $f['in_stock'] ),
+			static function () use ( $f ) {
+				return self::compute_unmatched_variable_ids( $f );
+			}
+		);
+	}
+
+	/**
+	 * Uncached part of get_unmatched_variable_ids().
+	 *
+	 * @param array $f Filter state.
+	 * @return int[]
+	 */
+	private static function compute_unmatched_variable_ids( array $f ) {
+		global $wpdb;
 
 		$meta_keys = array();
 		foreach ( array_keys( $f['attrs'] ) as $taxonomy ) {
