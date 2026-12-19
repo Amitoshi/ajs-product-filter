@@ -1,0 +1,90 @@
+/* AJS Product Filter */
+
+.ajs-pf-form {
+	margin: 0 0 2em;
+}
+
+.ajs-pf-title {
+	margin-bottom: 0.75em;
+}
+
+.ajs-pf-filter {
+	margin: 0 0 1.25em;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+
+.ajs-pf-label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 0.4em;
+	padding: 0;
+}
+
+.ajs-pf-filter input[type="search"],
+.ajs-pf-filter select {
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.ajs-pf-terms {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	max-height: 16em;
+	overflow-y: auto;
+}
+
+.ajs-pf-term {
+	margin: 0 0 0.25em;
+}
+
+.ajs-pf-term label {
+	cursor: pointer;
+}
+
+.ajs-pf-depth-1 { padding-left: 1.25em; }
+.ajs-pf-depth-2 { padding-left: 2.5em; }
+.ajs-pf-depth-3 { padding-left: 3.75em; }
+
+.ajs-pf-count {
+	opacity: 0.6;
+	font-size: 0.875em;
+}
+
+.ajs-pf-price {
+	display: flex;
+	align-items: center;
+	gap: 0.5em;
+}
+
+.ajs-pf-price input {
+	width: 100%;
+	min-width: 0;
+}
+
+.ajs-pf-actions {
+	display: flex;
+	align-items: center;
+	gap: 1em;
+}
+
+.ajs-pf-toolbar {
+	margin-bottom: 1em;
+}
+
+.ajs-pf-toolbar .woocommerce-result-count {
+	float: none;
+	margin: 0;
+}
+
+/* Form next to its own results on wider screens */
+@media (min-width: 768px) {
+	.ajs-pf--self {
+		display: grid;
+		grid-template-columns: minmax(200px, 240px) 1fr;
+		gap: 2em;
+		align-items: start;
+	}
+}
