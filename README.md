@@ -157,9 +157,9 @@ document.addEventListener( 'ajs-pf:updated', function ( e ) {
 
 ## Screenshots
 
-| Shortcode with its own grid | Widget on the shop page | Settings |
-|---|---|---|
-| ![](screenshots/filter-shortcode.png) | ![](screenshots/filter-widget-shop.png) | ![](screenshots/settings.png) |
+| Shortcode with its own grid (Clothing + XL) | Widget updating the shop grid (SKU "tsh") |
+|---|---|
+| ![](screenshots/filter-shortcode.png) | ![](screenshots/filter-widget-shop.png) |
 
 ## What I'd add next
 
