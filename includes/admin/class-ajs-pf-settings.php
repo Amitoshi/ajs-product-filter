@@ -17,6 +17,13 @@ if ( class_exists( 'AJS_PF_Settings', false ) ) {
 class AJS_PF_Settings extends WC_Settings_Page {
 
 	/**
+	 * Whether the field hooks are already registered.
+	 *
+	 * @var bool
+	 */
+	private static $hooks_added = false;
+
+	/**
 	 * Set up the tab.
 	 */
 	public function __construct() {
@@ -24,6 +31,13 @@ class AJS_PF_Settings extends WC_Settings_Page {
 		$this->label = __( 'Product Filter', 'ajs-product-filter' );
 
 		parent::__construct();
+
+		// WooCommerce can build its settings pages more than once per request
+		// (woocommerce_get_settings_pages is applied in several places). Add our hooks once.
+		if ( self::$hooks_added ) {
+			return;
+		}
+		self::$hooks_added = true;
 
 		add_action( 'woocommerce_admin_field_ajs_pf_filter_list', array( $this, 'render_filter_list' ) );
 		add_filter( 'woocommerce_admin_settings_sanitize_option_ajs_pf_filters', array( $this, 'sanitize_filter_list' ), 10, 3 );
