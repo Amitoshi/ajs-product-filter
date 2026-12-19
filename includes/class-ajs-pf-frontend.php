@@ -161,11 +161,16 @@ class AJS_PF_Frontend {
 		$tax_query = (array) $q->get( 'tax_query' );
 		$q->set( 'tax_query', array_merge( $tax_query, AJS_PF_Query::get_tax_clauses( $f ) ) );
 
-		$ids = AJS_PF_Query::get_matching_ids( $f );
+		$ids     = AJS_PF_Query::get_matching_ids( $f );
+		$exclude = AJS_PF_Query::get_unmatched_variable_ids( $f );
+
 		if ( null !== $ids ) {
 			$existing = array_filter( (array) $q->get( 'post__in' ) );
 			$ids      = $existing ? array_values( array_intersect( $existing, $ids ) ) : $ids;
+			$ids      = array_values( array_diff( $ids, $exclude ) );
 			$q->set( 'post__in', $ids ? $ids : array( 0 ) );
+		} elseif ( $exclude ) {
+			$q->set( 'post__not_in', array_merge( (array) $q->get( 'post__not_in' ), $exclude ) );
 		}
 
 		if ( '' !== $f['orderby'] ) {

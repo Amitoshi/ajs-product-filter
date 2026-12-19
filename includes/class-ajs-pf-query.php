@@ -75,9 +75,15 @@ class AJS_PF_Query {
 			$args['meta_key'] = $ordering['meta_key']; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 		}
 
-		$ids = self::get_matching_ids( $f );
+		$ids     = self::get_matching_ids( $f );
+		$exclude = self::get_unmatched_variable_ids( $f );
+
 		if ( null !== $ids ) {
+			// post__in and post__not_in can't be combined, so take the excluded IDs out here.
+			$ids              = array_values( array_diff( $ids, $exclude ) );
 			$args['post__in'] = $ids ? $ids : array( 0 );
+		} elseif ( $exclude ) {
+			$args['post__not_in'] = $exclude;
 		}
 
 		/**
@@ -193,24 +199,113 @@ class AJS_PF_Query {
 	}
 
 	/**
-	 * Products whose SKU contains the search text (case-insensitive, partial match).
+	 * Products whose SKU, or the SKU of one of their variations, contains the search text.
+	 * Partial and case-insensitive: "red-s" finds the parent of TSH-CLASSIC-RED-S.
 	 *
 	 * @param string $sku Search text.
-	 * @return int[]
+	 * @return int[] Parent product IDs.
 	 */
 	public static function get_sku_ids( $sku ) {
 		global $wpdb;
 
+		// Variations are mapped to their parent, because the grid lists parents.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
-				"SELECT l.product_id FROM {$wpdb->prefix}wc_product_meta_lookup l
+				"SELECT DISTINCT IF( p.post_type = 'product_variation', p.post_parent, p.ID )
+				FROM {$wpdb->prefix}wc_product_meta_lookup l
 				INNER JOIN {$wpdb->posts} p ON p.ID = l.product_id
-				WHERE l.sku LIKE %s AND p.post_type = 'product' AND p.post_status = 'publish'",
+				WHERE l.sku LIKE %s
+				AND p.post_type IN ( 'product', 'product_variation' )
+				AND p.post_status = 'publish'",
 				'%' . $wpdb->esc_like( $sku ) . '%'
 			)
 		);
 
 		return array_map( 'intval', $ids );
+	}
+
+	/**
+	 * Variable products that pass the tax_query (they have the colour AND the size
+	 * somewhere) but have no single variation that matches the full choice.
+	 *
+	 * Example: a T-shirt has Red and has Size S, but Red/S is out of stock.
+	 * With "Red + S + In stock" the T-shirt should not be listed.
+	 *
+	 * Only needed when two or more attributes are chosen, or one attribute plus "in stock".
+	 *
+	 * @param array $f Filter state.
+	 * @return int[] Parent IDs to exclude.
+	 */
+	public static function get_unmatched_variable_ids( array $f ) {
+		global $wpdb;
+
+		if ( ! $f['attrs'] || ( count( $f['attrs'] ) < 2 && ! $f['in_stock'] ) ) {
+			return array();
+		}
+
+		$meta_keys = array();
+		foreach ( array_keys( $f['attrs'] ) as $taxonomy ) {
+			$meta_keys[] = 'attribute_' . $taxonomy;
+		}
+		$placeholders = implode( ',', array_fill( 0, count( $meta_keys ), '%s' ) );
+
+		// One row per variation and chosen attribute. Variations of a disabled ("private")
+		// parent are left out by the main query anyway.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT v.ID, v.post_parent, pm.meta_key, pm.meta_value, l.stock_status
+				FROM {$wpdb->posts} v
+				INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = v.ID AND pm.meta_key IN ( {$placeholders} )
+				LEFT JOIN {$wpdb->prefix}wc_product_meta_lookup l ON l.product_id = v.ID
+				WHERE v.post_type = 'product_variation' AND v.post_status = 'publish'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$meta_keys
+			)
+		);
+
+		$variations = array();
+		foreach ( $rows as $row ) {
+			$id = (int) $row->ID;
+			if ( ! isset( $variations[ $id ] ) ) {
+				$variations[ $id ] = array(
+					'parent' => (int) $row->post_parent,
+					'stock'  => (string) $row->stock_status,
+					'attrs'  => array(),
+				);
+			}
+			$variations[ $id ]['attrs'][ $row->meta_key ] = (string) $row->meta_value;
+		}
+
+		$seen    = array();
+		$matched = array();
+		foreach ( $variations as $variation ) {
+			$seen[ $variation['parent'] ] = true;
+
+			if ( $f['in_stock'] && 'instock' !== $variation['stock'] ) {
+				continue;
+			}
+
+			$ok = true;
+			foreach ( $f['attrs'] as $taxonomy => $slugs ) {
+				$key = 'attribute_' . $taxonomy;
+				// Not a variation attribute of this product: the tax_query already checked it.
+				if ( ! array_key_exists( $key, $variation['attrs'] ) ) {
+					continue;
+				}
+				// An empty value means "Any colour" for that variation.
+				$value = $variation['attrs'][ $key ];
+				if ( '' !== $value && ! in_array( $value, $slugs, true ) ) {
+					$ok = false;
+					break;
+				}
+			}
+
+			if ( $ok ) {
+				$matched[ $variation['parent'] ] = true;
+			}
+		}
+
+		return array_keys( array_diff_key( $seen, $matched ) );
 	}
 }
