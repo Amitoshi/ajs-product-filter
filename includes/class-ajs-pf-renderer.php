@@ -224,6 +224,18 @@ class AJS_PF_Renderer {
 
 			// Pagination links are real URLs, so they also work without JavaScript.
 			$link_base = add_query_arg( array_map( 'rawurlencode', AJS_PF_Filters::to_query_vars( $f, false ) ), $base_url );
+
+			// paginate_links() copies every var of the current request into the links
+			// (in REST that means per_page, base_url ...). Keep only the vars we built.
+			wp_parse_str( (string) wp_parse_url( $link_base, PHP_URL_QUERY ), $allowed );
+			$allowed     = array_merge( array_keys( $allowed ), array( AJS_PF_Filters::PREFIX . 'page' ) );
+			$clean_links = static function ( $link ) use ( $allowed ) {
+				wp_parse_str( (string) wp_parse_url( $link, PHP_URL_QUERY ), $vars );
+				$extra = array_diff( array_keys( $vars ), $allowed );
+				return $extra ? remove_query_arg( $extra, $link ) : $link;
+			};
+			add_filter( 'paginate_links', $clean_links );
+
 			wc_get_template(
 				'loop/pagination.php',
 				array(
@@ -233,6 +245,7 @@ class AJS_PF_Renderer {
 					'format'  => '',
 				)
 			);
+			remove_filter( 'paginate_links', $clean_links );
 
 			wp_reset_postdata();
 			wc_reset_loop();

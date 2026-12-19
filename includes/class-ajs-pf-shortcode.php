@@ -67,6 +67,14 @@ class AJS_PF_Shortcode {
 			? array_map( 'trim', explode( ',', (string) $atts['filters'] ) )
 			: null;
 
+		// Own grid: plugin settings. Main shop grid: the theme's sizes, so swapped results match.
+		$grid = 'self' === $target
+			? array(
+				'per_page' => AJS_PF_Renderer::default_per_page(),
+				'columns'  => AJS_PF_Renderer::default_columns(),
+			)
+			: AJS_PF_Frontend::main_grid_size();
+
 		AJS_PF_Frontend::enqueue_assets();
 
 		return AJS_PF_Renderer::block(
@@ -76,8 +84,8 @@ class AJS_PF_Shortcode {
 				'action'   => $base['url'],
 				'keep'     => $base['keep'],
 				'base_cat' => $base_cat,
-				'per_page' => absint( $atts['per_page'] ) ? min( 100, absint( $atts['per_page'] ) ) : AJS_PF_Renderer::default_per_page(),
-				'columns'  => absint( $atts['columns'] ) ? min( 6, absint( $atts['columns'] ) ) : AJS_PF_Renderer::default_columns(),
+				'per_page' => absint( $atts['per_page'] ) ? min( 100, absint( $atts['per_page'] ) ) : $grid['per_page'],
+				'columns'  => absint( $atts['columns'] ) ? min( 6, absint( $atts['columns'] ) ) : $grid['columns'],
 				'title'    => sanitize_text_field( $atts['title'] ),
 			)
 		);

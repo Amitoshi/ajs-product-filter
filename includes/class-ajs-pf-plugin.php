@@ -46,6 +46,7 @@ final class AJS_PF_Plugin {
 
 		AJS_PF_Frontend::init();
 		AJS_PF_Shortcode::init();
+		AJS_PF_REST::init();
 
 		add_filter( 'woocommerce_get_settings_pages', array( $this, 'add_settings_page' ) );
 		add_action( 'widgets_init', array( $this, 'register_widget' ) );
@@ -68,6 +69,7 @@ final class AJS_PF_Plugin {
 		require_once AJS_PF_DIR . 'includes/class-ajs-pf-terms.php';
 		require_once AJS_PF_DIR . 'includes/class-ajs-pf-renderer.php';
 		require_once AJS_PF_DIR . 'includes/class-ajs-pf-frontend.php';
+		require_once AJS_PF_DIR . 'includes/class-ajs-pf-rest.php';
 		require_once AJS_PF_DIR . 'includes/class-ajs-pf-shortcode.php';
 		require_once AJS_PF_DIR . 'includes/class-ajs-pf-widget.php';
 	}

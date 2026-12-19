@@ -70,6 +70,13 @@
 	gap: 1em;
 }
 
+/* Results fade while a request is running. */
+.ajs-pf-loading {
+	opacity: 0.45;
+	pointer-events: none;
+	transition: opacity 0.15s ease;
+}
+
 .ajs-pf-toolbar {
 	margin-bottom: 1em;
 }

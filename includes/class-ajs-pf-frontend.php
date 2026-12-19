@@ -34,20 +34,44 @@ class AJS_PF_Frontend {
 	}
 
 	/**
-	 * Register CSS (enqueued only where a filter is shown).
+	 * Register CSS and JS (enqueued only where a filter is shown).
 	 */
 	public static function register_assets() {
 		wp_register_style( 'ajs-product-filter', AJS_PF_URL . 'assets/css/ajs-product-filter.css', array(), AJS_PF_VERSION );
+
+		wp_register_script(
+			'ajs-product-filter',
+			AJS_PF_URL . 'assets/js/ajs-product-filter.js',
+			array(),
+			AJS_PF_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+
+		wp_localize_script(
+			'ajs-product-filter',
+			'ajsPfConfig',
+			array(
+				'restUrl' => esc_url_raw( rest_url( AJS_PF_REST::NAMESPACE . '/products' ) ),
+				'nonce'   => wp_create_nonce( 'wp_rest' ),
+				'i18n'    => array(
+					'error' => __( 'Could not load products. Please try again.', 'ajs-product-filter' ),
+				),
+			)
+		);
 	}
 
 	/**
 	 * Enqueue assets. Called by the shortcode and the widget when they render.
 	 */
 	public static function enqueue_assets() {
-		if ( ! wp_style_is( 'ajs-product-filter', 'registered' ) ) {
+		if ( ! wp_script_is( 'ajs-product-filter', 'registered' ) ) {
 			self::register_assets();
 		}
 		wp_enqueue_style( 'ajs-product-filter' );
+		wp_enqueue_script( 'ajs-product-filter' );
 	}
 
 	/**
@@ -57,6 +81,21 @@ class AJS_PF_Frontend {
 	 */
 	public static function is_product_archive() {
 		return is_shop() || is_product_taxonomy();
+	}
+
+	/**
+	 * Grid size of the theme's shop page, so AJAX results look the same as the page they replace.
+	 *
+	 * @return array per_page, columns
+	 */
+	public static function main_grid_size() {
+		$columns = (int) apply_filters( 'loop_shop_columns', wc_get_default_products_per_row() ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- core WooCommerce hook.
+		$per_page = (int) apply_filters( 'loop_shop_per_page', wc_get_default_products_per_row() * wc_get_default_product_rows_per_page() ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- core WooCommerce hook.
+
+		return array(
+			'per_page' => max( 1, min( 100, $per_page ) ),
+			'columns'  => max( 1, min( 6, $columns ) ),
+		);
 	}
 
 	/**

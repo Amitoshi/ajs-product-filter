@@ -40,6 +40,8 @@ class AJS_PF_Widget extends WP_Widget {
 	public function widget( $args, $instance ) {
 		$title = apply_filters( 'widget_title', $instance['title'] ?? '', $instance, $this->id_base );
 
+		$grid = AJS_PF_Frontend::main_grid_size();
+
 		if ( AJS_PF_Frontend::is_product_archive() ) {
 			$target   = 'main';
 			$base     = AJS_PF_Frontend::current_base();
@@ -65,6 +67,8 @@ class AJS_PF_Widget extends WP_Widget {
 				'action'   => $base['url'],
 				'keep'     => $base['keep'],
 				'base_cat' => $base_cat,
+				'per_page' => $grid['per_page'],
+				'columns'  => $grid['columns'],
 			)
 		);
 		echo $args['after_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- theme markup.
