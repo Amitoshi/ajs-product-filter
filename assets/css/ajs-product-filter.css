@@ -15,10 +15,16 @@
 	min-width: 0;
 }
 
-.ajs-pf-label {
+.ajs-pf-form fieldset.ajs-pf-filter {
+	background: none;
+}
+
+/* Some themes (e.g. Storefront) indent and pad legends; keep labels lined up. */
+.ajs-pf-label,
+.ajs-pf-form legend.ajs-pf-label {
 	display: block;
 	font-weight: 600;
-	margin-bottom: 0.4em;
+	margin: 0 0 0.4em;
 	padding: 0;
 }
 
