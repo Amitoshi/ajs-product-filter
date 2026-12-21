@@ -34,7 +34,7 @@ so the results look like the normal shop grid.
 
 ## Install
 
-1. Copy the `ajs-product-filter` folder to `wp-content/plugins/` (or upload the zip in **Plugins > Add New**).
+1. Copy the plugin folder to `wp-content/plugins/` (or upload the zip in **Plugins > Add New**).
 2. Activate it.
 3. Go to **WooCommerce > Settings > Product Filter** and pick the filters you want.
 4. Add the filter:
